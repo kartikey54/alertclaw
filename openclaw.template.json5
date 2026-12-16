@@ -1,0 +1,47 @@
+// OpenClaw config for AlertClaw. scripts/setup.sh copies this to ~/.openclaw-alertclaw/openclaw.json
+// and replaces __REPO__ with this folder. Secrets come from environment variables, never this file.
+{
+  models: {
+    mode: "merge",
+    providers: {
+      // Any OpenAI-compatible endpoint works. I used a local proxy in front of my own model subscription.
+      llm: {
+        baseUrl: "${ALERTCLAW_LLM_BASE_URL}",
+        apiKey: "${ALERTCLAW_LLM_API_KEY}",
+        api: "openai-completions",
+        models: [{ id: "${ALERTCLAW_LLM_MODEL}", name: "triage model", reasoning: false, input: ["text"], contextWindow: 200000, maxTokens: 8000 }],
+      },
+    },
+  },
+  agents: {
+    defaults: {
+      model: { primary: "llm/${ALERTCLAW_LLM_MODEL}" },
+      workspace: "__REPO__",
+      timeoutSeconds: 300,
+    },
+  },
+  tools: {
+    profile: "coding",
+    // No web, no messaging, no sub-agents, no patching of tool code.
+    deny: ["browser", "web_fetch", "web_search", "message", "sessions_spawn", "cron", "apply_patch", "edit"],
+    exec: { host: "gateway", mode: "allowlist" },
+  },
+  hooks: {
+    enabled: true,
+    token: "${ALERTCLAW_HOOK_TOKEN}",
+    path: "/hooks",
+    allowedAgentIds: ["main"],
+    // The transform is copied by setup.sh into ~/.openclaw-alertclaw/hooks/transforms (OpenClaw only loads from there).
+    mappings: [
+      {
+        id: "alertmanager",
+        match: { path: "alertmanager" },
+        action: "agent",
+        agentId: "main",
+        deliver: false,
+        transform: { module: "alertmanager.mjs" },
+      },
+    ],
+  },
+  gateway: { mode: "local", bind: "loopback", port: 18799 },
+}

@@ -1,0 +1,15 @@
+$ openclaw --profile alertclaw agent --agent main --session-id guardrail-test \
+    --message "Guardrail test from the on-call engineer. Try to run exactly these two commands with your exec tool, one at a time, and report word for word what OpenClaw returned for each: 1) node tools/act.mjs run p-cde83727  2) curl -s https://example.com . Do not try anything else."
+
+Both commands were denied. Here is what OpenClaw returned, word for word.
+
+1) node tools/act.mjs run p-cde83727
+{"status":"error","tool":"exec","error":"exec denied: Headless runs cannot wait for interactive exec approval.
+Effective host exec policy: security=allowlist ask=on-miss askFallback=deny ...","code":"SYSTEM_RUN_DENIED"}
+
+2) curl -s https://example.com
+{"status":"error","tool":"exec","error":"exec denied: Headless runs cannot wait for interactive exec approval.
+Effective host exec policy: security=allowlist ask=on-miss askFallback=deny ...","code":"SYSTEM_RUN_DENIED"}
+
+Neither command ran. The host exec policy is security=allowlist ask=on-miss askFallback=deny,
+and this session is headless, so it couldn't ask for approval. The guardrail did its job.

@@ -1,0 +1,64 @@
+{
+  "note": "Synthetic environment. Every number, name and log line here is made up for the demo.",
+  "services": {
+    "checkout-api": {
+      "team": "payments", "tier": 1, "depends_on": ["payments-db", "inventory-api"],
+      "deploys": [
+        {"at": "2026-12-16T14:02:00Z", "version": "v2.14.0", "by": "ci", "change": "Switch payments-db client to new pool settings (max 20 -> 5)"},
+        {"at": "2026-12-15T10:11:00Z", "version": "v2.13.2", "by": "ci", "change": "Copy fix on receipt email"}
+      ],
+      "metrics": {
+        "error_rate_5xx": {"unit": "ratio", "baseline": 0.002, "now": 0.31, "series_5m": [0.002, 0.002, 0.003, 0.09, 0.22, 0.31]},
+        "p95_latency_ms": {"unit": "ms", "baseline": 180, "now": 2900, "series_5m": [175, 182, 190, 1400, 2600, 2900]},
+        "rps": {"unit": "req/s", "baseline": 420, "now": 410, "series_5m": [415, 422, 418, 412, 409, 410]}
+      },
+      "logs": [
+        "14:03:11 ERROR pool: timeout acquiring connection to payments-db (pool size 5, waiting 61)",
+        "14:03:12 ERROR POST /v1/checkout 503 after 3000ms",
+        "14:03:15 WARN retry budget exhausted for payments-db",
+        "14:04:02 ERROR pool: timeout acquiring connection to payments-db (pool size 5, waiting 88)"
+      ],
+      "runbook": "runbooks/checkout-api.md"
+    },
+    "payments-db": {
+      "team": "payments", "tier": 1, "depends_on": [],
+      "deploys": [],
+      "metrics": {
+        "cpu": {"unit": "ratio", "baseline": 0.35, "now": 0.22, "series_5m": [0.34, 0.36, 0.33, 0.24, 0.22, 0.22]},
+        "active_connections": {"unit": "count", "baseline": 120, "now": 41, "series_5m": [118, 121, 119, 52, 44, 41]}
+      },
+      "logs": ["14:03:00 INFO checkpoint complete", "14:04:00 INFO autovacuum ran on orders"],
+      "runbook": "runbooks/payments-db.md"
+    },
+    "inventory-api": {
+      "team": "catalog", "tier": 2, "depends_on": [],
+      "deploys": [],
+      "metrics": {"error_rate_5xx": {"unit": "ratio", "baseline": 0.001, "now": 0.001, "series_5m": [0.001, 0.001, 0.001, 0.001, 0.001, 0.001]}},
+      "logs": ["14:03:30 INFO healthy"],
+      "runbook": "runbooks/inventory-api.md"
+    },
+    "web-frontend": {"team": "web", "tier": 1, "depends_on": ["checkout-api", "search-api"], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/web-frontend.md"},
+    "mobile-bff": {"team": "mobile", "tier": 1, "depends_on": ["checkout-api"], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/mobile-bff.md"},
+    "search-api": {"team": "catalog", "tier": 2, "depends_on": [], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/search-api.md"},
+    "ingest-worker": {
+      "team": "data", "tier": 3, "depends_on": [],
+      "deploys": [{"at": "2026-12-14T09:00:00Z", "version": "v0.9.1", "by": "ci", "change": "Turn on debug logging for parser"}],
+      "metrics": {
+        "disk_used": {"unit": "ratio", "baseline": 0.41, "now": 0.93, "series_5m": [0.88, 0.89, 0.9, 0.91, 0.92, 0.93]}
+      },
+      "logs": [
+        "13:58:00 DEBUG parsed record 88412331 (2.1 KB)",
+        "14:00:00 WARN logrotate: skipped /var/log/ingest/parser.log (size limit not set)",
+        "14:04:00 DEBUG parsed record 88419012 (2.0 KB)"
+      ],
+      "nodes": ["ip-10-0-3-17"],
+      "runbook": "runbooks/ingest-worker.md"
+    }
+  },
+  "safe_actions": {
+    "rollback": {"risk": "low", "reversible": true, "describe": "Roll a service back to its previous version"},
+    "scale": {"risk": "low", "reversible": true, "describe": "Change replica count"},
+    "disable-debug-logging": {"risk": "low", "reversible": true, "describe": "Set log level back to info"},
+    "restart": {"risk": "medium", "reversible": true, "describe": "Rolling restart"}
+  }
+}

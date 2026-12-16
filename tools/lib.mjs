@@ -1,0 +1,44 @@
+// Shared helpers for the triage tools. Read-only except for the incident log.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WORLD = process.env.ALERTCLAW_WORLD || path.join(ROOT, 'fixtures', 'world.json');
+export const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'incidents');
+
+export function loadWorld() {
+  return JSON.parse(fs.readFileSync(WORLD, 'utf8'));
+}
+
+const ID_RE = /^[a-z0-9][a-z0-9-]{3,63}$/;
+const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+export function checkId(id) {
+  if (!ID_RE.test(id || '')) throw new Error(`bad incident id: ${JSON.stringify(id)}`);
+  return id;
+}
+export function checkName(name, what = 'name') {
+  if (!NAME_RE.test(name || '')) throw new Error(`bad ${what}: ${JSON.stringify(name)}`);
+  return name;
+}
+
+// Append one line to incidents/<id>.log.jsonl so a run can be replayed and audited.
+export function logStep(id, entry) {
+  fs.mkdirSync(INCIDENTS, { recursive: true });
+  const line = JSON.stringify({ ts: new Date().toISOString(), incident: id, ...entry });
+  fs.appendFileSync(path.join(INCIDENTS, `${id}.log.jsonl`), line + '\n');
+}
+
+export function parseArgs(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const k = a.slice(2);
+      const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+      out[k] = v;
+    } else out._.push(a);
+  }
+  return out;
+}
