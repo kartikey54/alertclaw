@@ -4,7 +4,7 @@
   models: {
     mode: "merge",
     providers: {
-      // Any OpenAI-compatible endpoint works. I used a local proxy in front of my own model subscription.
+      // Any OpenAI-compatible endpoint works.
       llm: {
         baseUrl: "${ALERTCLAW_LLM_BASE_URL}",
         apiKey: "${ALERTCLAW_LLM_API_KEY}",
@@ -16,14 +16,17 @@
   agents: {
     defaults: {
       model: { primary: "llm/${ALERTCLAW_LLM_MODEL}" },
-      workspace: "__REPO__",
+      // The agent workspace holds only AGENTS.md, the skill and incidents/. Tools, fixtures and runbooks live outside it.
+      workspace: "__REPO__/agent",
       timeoutSeconds: 300,
     },
   },
   tools: {
     profile: "coding",
-    // No web, no messaging, no sub-agents, no patching of tool code.
+    // No web, no messaging, no sub-agents. File tools only inside the agent workspace,
+    // so the agent cannot change the tools it is allowed to run.
     deny: ["browser", "web_fetch", "web_search", "message", "sessions_spawn", "cron", "apply_patch", "edit"],
+    fs: { workspaceOnly: true },
     exec: { host: "gateway", mode: "allowlist" },
   },
   hooks: {

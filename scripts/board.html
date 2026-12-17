@@ -22,7 +22,7 @@ h3{margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
 <section><h3>Agent steps (replay log)</h3><div id="steps"></div></section></main>
 <script>
 let sel=null;
-const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function md(t){return esc(t).replace(/^# (.*)$/m,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/(^- .*(\n|$))+/gm,m=>'<ul>'+m.trim().split('\n').map(l=>'<li>'+l.slice(2)+'</li>').join('')+'</ul>').replace(/\n\n/g,'<br><br>')}
 async function tick(){
   const d=await (await fetch('/api/incidents')).json();
@@ -31,7 +31,7 @@ async function tick(){
   document.querySelectorAll('.inc').forEach(e=>e.onclick=()=>{sel=e.dataset.id;tick()});
   const cur=d.find(i=>i.id===sel);if(!cur)return;
   document.getElementById('note').innerHTML=cur.note?md(cur.note):`<p class="wait">${esc(cur.id)}: the agent is checking metrics, logs and deploys…</p>`;
-  document.getElementById('steps').innerHTML=cur.steps.map(s=>s.tool==='act.propose'?`<div class="step prop"><span class="t">${s.ts.slice(11,19)}</span> propose ${esc(s.proposal.action)} ${esc(s.proposal.service)} ${esc(s.proposal.to||'')}<br>→ ${esc(s.proposal.id)} pending human approval</div>`:`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> ${esc(s.cmd)} ${esc(s.service)}</div>`).join('');
+  document.getElementById('steps').innerHTML=cur.steps.map(s=>s.tool==='hook.received'?`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> alert received by OpenClaw hook</div>`:s.tool==='act.propose'?`<div class="step prop"><span class="t">${s.ts.slice(11,19)}</span> propose ${esc(s.proposal.action)} ${esc(s.proposal.service)} ${esc(s.proposal.to||'')}<br>→ ${esc(s.proposal.id)} pending human approval</div>`:`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> ${esc(s.cmd)} ${esc(s.service)}</div>`).join('');
 }
 tick();setInterval(tick,1000);
 </script>

@@ -1,12 +1,12 @@
 {
-  "id": "p-303d622e",
+  "id": "p-917a64e1",
   "incident": "higherrorrate-37b53995",
   "action": "rollback",
   "service": "checkout-api",
   "to": "v2.13.2",
-  "why": "v2.14.0 cut payments-db pool max 20->5; pool timeouts and 31% 5xx began right after deploy",
+  "why": "5xx rose from 0.2% to 31% after v2.14.0 pool max 20 to 5, payments-db healthy, roll back to v2.13.2",
   "risk": "low",
   "reversible": true,
   "status": "pending-human-approval",
-  "created": "2026-12-16T22:37:28.144Z"
+  "created": "2026-12-17T00:58:48.279Z"
 }

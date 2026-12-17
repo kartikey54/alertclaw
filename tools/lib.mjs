@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORLD = process.env.ALERTCLAW_WORLD || path.join(ROOT, 'fixtures', 'world.json');
-export const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'incidents');
+export const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'agent', 'incidents');
 
 export function loadWorld() {
   return JSON.parse(fs.readFileSync(WORLD, 'utf8'));

@@ -1,15 +1,20 @@
-# Source this. Reads secrets from the macOS keychain (or your own env) and never prints them.
+# Source this. Needs ALERTCLAW_LLM_BASE_URL, ALERTCLAW_LLM_API_KEY and ALERTCLAW_LLM_MODEL.
+# On macOS the API key can live in the keychain as "alertclaw-llm-api-key". Nothing is printed.
 export OPENCLAW_PROFILE=alertclaw
 _AC_REPO="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
-export ALERTCLAW_INCIDENTS="${ALERTCLAW_INCIDENTS:-$_AC_REPO/incidents}"
-export ALERTCLAW_LLM_BASE_URL="${ALERTCLAW_LLM_BASE_URL:-http://127.0.0.1:8317/v1}"
-export ALERTCLAW_LLM_MODEL="${ALERTCLAW_LLM_MODEL:-claude-sonnet-5-5}"
+export ALERTCLAW_INCIDENTS="${ALERTCLAW_INCIDENTS:-$_AC_REPO/agent/incidents}"
 if [ -z "${ALERTCLAW_LLM_API_KEY:-}" ] && command -v security >/dev/null; then
-  export ALERTCLAW_LLM_API_KEY="$(security find-generic-password -s cliproxyapi-api-key -w 2>/dev/null)"
+  export ALERTCLAW_LLM_API_KEY="$(security find-generic-password -s alertclaw-llm-api-key -w 2>/dev/null)"
 fi
 if [ -z "${ALERTCLAW_HOOK_TOKEN:-}" ]; then
-  if command -v security >/dev/null && ! security find-generic-password -s alertclaw-hook-token >/dev/null 2>&1; then
-    security add-generic-password -s alertclaw-hook-token -a "$USER" -w "$(openssl rand -hex 24)"
+  if command -v security >/dev/null; then
+    security find-generic-password -s alertclaw-hook-token >/dev/null 2>&1 || \
+      security add-generic-password -s alertclaw-hook-token -a "$USER" -w "$(openssl rand -hex 24)"
+    export ALERTCLAW_HOOK_TOKEN="$(security find-generic-password -s alertclaw-hook-token -w 2>/dev/null)"
+  else
+    echo "set ALERTCLAW_HOOK_TOKEN" >&2
   fi
-  export ALERTCLAW_HOOK_TOKEN="$(security find-generic-password -s alertclaw-hook-token -w 2>/dev/null)"
 fi
+for v in ALERTCLAW_LLM_BASE_URL ALERTCLAW_LLM_API_KEY ALERTCLAW_LLM_MODEL; do
+  eval "[ -n \"\${$v:-}\" ]" || echo "missing $v" >&2
+done

@@ -4,10 +4,10 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="$HOME/.openclaw-alertclaw"
 mkdir -p "$STATE"
-sed "s#__REPO__#$REPO#g" "$REPO/openclaw.template.json5" > "$STATE/openclaw.json"
+node "$REPO/scripts/render.mjs" "$STATE"
 mkdir -p "$STATE/hooks/transforms"
 cp "$REPO/hooks/alertmanager.mjs" "$STATE/hooks/transforms/alertmanager.mjs"
 source "$REPO/scripts/env.sh"
 openclaw --profile alertclaw config validate
-openclaw --profile alertclaw approvals set --file "$REPO/exec-approvals.json"
+openclaw --profile alertclaw approvals set --file "$STATE/exec-approvals.json"
 echo "setup done: $STATE"

@@ -1,13 +1,13 @@
 {
   "version": "4",
-  "groupKey": "{}:{alertname=\"HighErrorRate\"}",
+  "groupKey": "{}:{alertname=\"ErrorBudgetBurn\"}",
   "status": "firing",
   "receiver": "openclaw",
   "groupLabels": {
-    "alertname": "HighErrorRate"
+    "alertname": "ErrorBudgetBurn"
   },
   "commonLabels": {
-    "alertname": "HighErrorRate",
+    "alertname": "ErrorBudgetBurn",
     "service": "checkout-api",
     "severity": "page"
   },
@@ -17,7 +17,7 @@
     {
       "status": "firing",
       "labels": {
-        "alertname": "HighErrorRate",
+        "alertname": "ErrorBudgetBurn",
         "service": "checkout-api",
         "severity": "page",
         "env": "prod"

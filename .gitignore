@@ -1,3 +1,3 @@
 node_modules/
-incidents/*
-!incidents/examples/
+agent/incidents/
+agent/skills/alert-triage/SKILL.md

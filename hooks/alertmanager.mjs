@@ -7,9 +7,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'incidents');
+const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'agent', 'incidents');
 
-const clean = (s, n = 300) => String(s ?? '').replace(/[\u0000-\u001f`]/g, ' ').slice(0, n);
+const clean = (s, n = 300) => String(s ?? '').replace(/[\u0000-\u001f`"]/g, (c) => (c === '"' ? "'" : ' ')).slice(0, n);
 const safeName = (s) => (/^[a-z0-9][a-z0-9-]{0,63}$/.test(s || '') ? s : 'unknown');
 
 export function incidentId(payload) {
@@ -49,5 +49,6 @@ export default async function transform({ payload }) {
   if (!built) return null;
   fs.mkdirSync(INCIDENTS, { recursive: true });
   fs.writeFileSync(path.join(INCIDENTS, `${built.id}.alert.json`), JSON.stringify(payload, null, 2));
+  fs.appendFileSync(path.join(INCIDENTS, `${built.id}.log.jsonl`), JSON.stringify({ ts: new Date().toISOString(), incident: built.id, tool: 'hook.received' }) + '\n');
   return { kind: 'agent', message: built.message, name: `Triage ${built.id}` };
 }
