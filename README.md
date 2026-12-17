@@ -18,7 +18,7 @@ git clone https://github.com/kartikey54/alertclaw && cd alertclaw && npm run dem
 
 ![Alert in, note out, then the on-call person approves the rollback in the OpenClaw Control UI](docs/demo.gif)
 
-Demo video (2:32, captioned): https://github.com/kartikey54/alertclaw/releases/download/v1.3.0/alertclaw-demo-v4.mp4
+Demo video (2:32, captioned): https://youtu.be/lfwjOm5sTFU (mp4: https://github.com/kartikey54/alertclaw/releases/download/v1.3.0/alertclaw-demo-v4.mp4)
 
 ![The board after the checkout run: note, approval in OpenClaw, and the follow-up check that says recovered](docs/board-followup.png)
 
