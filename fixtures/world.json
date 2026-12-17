@@ -2,6 +2,7 @@
   "note": "Synthetic environment. Every number, name and log line here is made up for the demo. Some deploys and log lines are deliberate red herrings.",
   "services": {
     "checkout-api": {
+      "after_change": [{"match": {"action": "rollback", "service": "checkout-api", "to": "v2.13.2"}, "metrics": {"error_rate_5xx": {"now": 0.004, "series_5m": [0.22, 0.31, 0.3, 0.05, 0.006, 0.004]}, "p95_latency_ms": {"now": 210, "series_5m": [2600, 2900, 2850, 620, 230, 210]}, "db_pool_in_use": {"now": 13, "series_5m": [5, 5, 5, 11, 14, 13]}}}],
       "team": "payments", "tier": 1, "depends_on": ["payments-db", "inventory-api", "fraud-check"],
       "deploys": [
         {"at": "2026-12-16T14:02:00Z", "version": "v2.14.0", "by": "ci", "change": "Upgrade pgclient 3.9 -> 4.2, tidy connection config, add receipt locale"},
@@ -57,6 +58,7 @@
     "web-frontend": {"team": "web", "tier": 1, "depends_on": ["checkout-api", "search-api"], "deploys": [{"at": "2026-12-16T13:40:00Z", "version": "flag:new-cart-banner", "by": "growth", "change": "Feature flag new-cart-banner 10% -> 50%"}], "metrics": {}, "logs": [], "runbook": "runbooks/web-frontend.md"},
     "mobile-bff": {"team": "mobile", "tier": 1, "depends_on": ["checkout-api"], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/mobile-bff.md"},
     "search-api": {
+      "after_change": [{"match": {"action": "pause-job", "service": "search-index", "to": "catalog-reindex"}, "metrics": {"p95_latency_ms": {"now": 131, "series_5m": [1700, 1850, 1820, 410, 150, 131]}, "error_rate_5xx": {"now": 0.001, "series_5m": [0.004, 0.004, 0.004, 0.002, 0.001, 0.001]}}}],
       "team": "catalog", "tier": 2, "depends_on": ["search-index"],
       "deploys": [{"at": "2026-12-16T11:30:00Z", "version": "v5.2.0", "by": "ci", "change": "New ranking weights for seasonal items"}],
       "metrics": {
@@ -73,6 +75,7 @@
       "runbook": "runbooks/search-api.md"
     },
     "search-index": {
+      "after_change": [{"match": {"action": "pause-job", "service": "search-index", "to": "catalog-reindex"}, "metrics": {"cpu": {"now": 0.41, "series_5m": [0.97, 0.97, 0.96, 0.55, 0.43, 0.41]}, "search_queue_depth": {"now": 4, "series_5m": [380, 410, 400, 60, 8, 4]}, "indexing_docs_per_s": {"now": 38, "series_5m": [21000, 21000, 20800, 45, 40, 38]}}}],
       "team": "catalog", "tier": 2, "depends_on": [],
       "deploys": [],
       "metrics": {
@@ -89,6 +92,7 @@
       "runbook": "runbooks/search-index.md"
     },
     "ingest-worker": {
+      "after_change": [{"match": {"action": "disable-debug-logging", "service": "ingest-worker"}, "metrics": {"disk_used": {"now": 0.93, "series_5m": [0.92, 0.93, 0.93, 0.93, 0.93, 0.93]}}}],
       "team": "data", "tier": 3, "depends_on": [],
       "deploys": [{"at": "2026-12-14T09:00:00Z", "version": "v0.9.1", "by": "ci", "change": "Parser: handle new vendor CSV format, verbose parse traces"}],
       "metrics": {

@@ -1,0 +1,3 @@
+{"at":"2026-12-17T04:33:30.448Z","proposal":"p-77da38a6","incident":"higherrorrate-37b53995","action":"rollback","service":"checkout-api","to":"v2.13.2","command":"deployctl rollback checkout-api --to v2.13.2","backend":"simulated"}
+{"at":"2026-12-17T04:35:51.711Z","proposal":"p-8d99d527","incident":"highlatency-5530c6bf","action":"pause-job","service":"search-index","to":"catalog-reindex","command":"jobctl pause catalog-reindex --service search-index","backend":"simulated"}
+{"at":"2026-12-17T04:38:16.855Z","proposal":"p-d4e7be78","incident":"nodediskfillingup-44ff7a66","action":"disable-debug-logging","service":"ingest-worker","to":null,"command":"deployctl disable-debug-logging ingest-worker","backend":"simulated"}

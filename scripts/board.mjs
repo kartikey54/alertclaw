@@ -3,11 +3,11 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { INCIDENTS, NOTES, ROOT } from '../tools/lib.mjs';
+import { INCIDENTS, NOTES, ROOT, isFiringCopy } from '../tools/lib.mjs';
 
 const list = () => {
   if (!fs.existsSync(INCIDENTS)) return [];
-  return fs.readdirSync(INCIDENTS).filter((f) => f.endsWith('.alert.json')).map((f) => {
+  return fs.readdirSync(INCIDENTS).filter((f) => f.endsWith('.alert.json') && !isFiringCopy(f)).map((f) => {
     const id = f.replace('.alert.json', '');
     const read = (ext, dir = INCIDENTS) => { const p = path.join(dir, id + ext); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
     const alert = JSON.parse(read('.alert.json'));

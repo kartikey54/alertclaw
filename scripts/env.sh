@@ -5,6 +5,10 @@ _AC_REPO="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 export ALERTCLAW_STATE="${ALERTCLAW_STATE:-$_AC_REPO/state}"     # logs, payloads, proposals (outside the agent workspace)
 # Name written to the replay log when an on-call person approves an action in OpenClaw.
 export ALERTCLAW_APPROVER="${ALERTCLAW_APPROVER:-oncall}"
+# act.mjs run checks this policy file and refuses if the human gate is off (Allow always, ask off).
+export ALERTCLAW_EXEC_APPROVALS="${ALERTCLAW_EXEC_APPROVALS:-$HOME/.openclaw-alertclaw/exec-approvals.json}"
+# After an approved change, OpenClaw cron wakes the agent this much later to check the fix worked.
+export ALERTCLAW_FOLLOWUP="${ALERTCLAW_FOLLOWUP:-1m}"
 export ALERTCLAW_NOTES="${ALERTCLAW_NOTES:-$_AC_REPO/agent/notes}" # incident notes the agent writes
 if [ -z "${ALERTCLAW_LLM_API_KEY:-}" ] && command -v security >/dev/null; then
   export ALERTCLAW_LLM_API_KEY="$(security find-generic-password -s alertclaw-llm-api-key -w 2>/dev/null)"

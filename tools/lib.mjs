@@ -10,6 +10,9 @@ const WORLD = process.env.ALERTCLAW_WORLD || path.join(ROOT, 'fixtures', 'world.
 export const STATE = process.env.ALERTCLAW_STATE || path.join(ROOT, 'state');
 export const INCIDENTS = path.join(STATE, 'incidents');
 export const PROPOSALS = path.join(STATE, 'proposals');
+// Changes the on-call person approved. In this demo they go to a simulated backend: the fixture
+// world reads this file, so a follow-up check can see whether the change fixed anything.
+export const APPLIED = path.join(STATE, 'applied.jsonl');
 // Notes are the one thing the agent writes itself, inside its workspace.
 export const NOTES = process.env.ALERTCLAW_NOTES || path.join(ROOT, 'agent', 'notes');
 
@@ -47,4 +50,18 @@ export function parseArgs(argv) {
     } else out._.push(a);
   }
   return out;
+}
+
+export function appliedChanges() {
+  if (!fs.existsSync(APPLIED)) return [];
+  return fs.readFileSync(APPLIED, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+
+// Payload files of earlier firings are kept as <id>.firing-<n>.alert.json next to <id>.alert.json.
+export const isFiringCopy = (f) => /\.firing-\d+\.alert\.json$/.test(f);
+
+export function readLog(id) {
+  const f = path.join(INCIDENTS, `${id}.log.jsonl`);
+  if (!fs.existsSync(f)) return [];
+  return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }

@@ -1,0 +1,16 @@
+{
+  "id": "p-d4e7be78",
+  "incident": "nodediskfillingup-44ff7a66",
+  "action": "disable-debug-logging",
+  "service": "ingest-worker",
+  "to": null,
+  "why": "disk 41% to 93%, v0.9.1 added verbose parse traces, DEBUG lines in log, logrotate skipped parser.log with no size limit set",
+  "risk": "low",
+  "reversible": true,
+  "status": "approved-dry-run",
+  "created": "2026-12-17T04:37:59.191Z",
+  "approved": "2026-12-17T04:38:16.855Z",
+  "approved_by": "oncall-demo",
+  "approved_via": "openclaw exec approval",
+  "command": "deployctl disable-debug-logging ingest-worker"
+}

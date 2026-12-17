@@ -1,0 +1,13 @@
+{
+  "id": "p-d96291f3",
+  "incident": "errorbudgetburn-62b8e842",
+  "action": "rollback",
+  "service": "checkout-api",
+  "to": "v2.13.2",
+  "why": "5xx 0.2% to 31% right after v2.14.0 pgclient 3.9 to 4.2 upgrade, pool capped at 5 in use while payments-db is idle",
+  "risk": "low",
+  "reversible": true,
+  "status": "denied-or-unanswered",
+  "created": "2026-12-17T04:31:59.236Z",
+  "closed": "2026-12-17T04:32:22.057Z"
+}

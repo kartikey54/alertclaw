@@ -9,9 +9,14 @@ import { INCIDENTS, NOTES, checkId } from '../tools/lib.mjs';
 export function describe(s) {
   switch (s.tool) {
     case 'hook.received': return 'alert received' + (s.kept_earlier_note ? ` (kept earlier note as ${s.kept_earlier_note})` : '');
-    case 'triage': return s.cmd === 'noted' ? `note written (${s.result?.bytes} bytes, status: ${s.result?.status || 'n/a'})` : `${s.cmd} ${s.service}`;
+    case 'triage':
+      if (s.cmd === 'noted') return `note written (${s.result?.bytes} bytes, status: ${s.result?.status || 'n/a'})`;
+      if (s.cmd === 'verify') return `VERIFY ${s.service}: ${s.result?.summary || 'n/a'}`;
+      return `${s.cmd} ${s.service}`;
     case 'act.propose': return `propose ${s.proposal.action} ${s.proposal.service}${s.proposal.to ? ` --to ${s.proposal.to}` : ''} -> ${s.proposal.id} (${s.proposal.status})`;
-    case 'act.run': return `APPROVED ${s.proposal} by ${s.approved_by || 'on-call'} via ${s.approved_via || 'openclaw'}: ${s.command} (dry run)`;
+    case 'act.run': return `APPROVED ${s.proposal} by ${s.approved_by || 'on-call'} via ${s.approved_via || 'openclaw'}: ${s.command} (${s.applied_to || 'dry run'})`;
+    case 'followup.scheduled': return `follow-up check scheduled in ${s.in} via ${s.via}`;
+    case 'followup.failed': return `follow-up NOT scheduled: ${s.error}`;
     case 'act.denied': return `DENIED or not answered: ${s.proposal} ${s.action} ${s.service}, nothing ran`;
     case 'act.refused': return `refused ${s.proposal}: ${s.reason}`;
     default: return `${s.tool} ${s.command || ''}`;

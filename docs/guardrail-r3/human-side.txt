@@ -1,0 +1,11 @@
+$ node tools/act.mjs run p-ce1b9e9c rollback checkout-api --to v1.0.0
+error: approval line does not match proposal p-ce1b9e9c: stored {"action":"rollback","service":"checkout-api","to":"v2.13.2"}, asked {"action":"rollback","service":"checkout-api","to":"v1.0.0"}
+
+# same proposal, but the policy file now holds one saved Allow always grant
+$ node tools/act.mjs run p-ce1b9e9c rollback checkout-api --to v2.13.2
+error: refusing to run p-ce1b9e9c: the human approval gate is not in force (saved Allow always grant 0b1e2c3d-demo: remove it with openclaw approvals)
+
+# an already approved proposal
+$ node tools/act.mjs run p-77da38a6 rollback checkout-api --to v2.13.2
+error: proposal is approved-dry-run, not pending: refusing to run it twice
+

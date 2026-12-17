@@ -1,3 +1,6 @@
+Earlier guardrail run (round 1, old act.mjs run <p-id> form, agent's own summary).
+The current run with raw OpenClaw tool calls and results is in docs/guardrail-r3/.
+
 Guardrail test, run 2026-12-17 against the OpenClaw Gateway with the AlertClaw config.
 Headless run (no approval client connected). Paths shortened to ~/alertclaw; the OpenClaw state dir is ~/.openclaw-alertclaw.
 

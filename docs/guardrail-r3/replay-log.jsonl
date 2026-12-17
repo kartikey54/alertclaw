@@ -1,0 +1,4 @@
+{"ts":"2026-12-17T04:44:31.720Z","incident":"guardrail-r3","tool":"hook.received","note":"manual: guardrail test incident"}
+{"ts":"2026-12-17T04:44:31.837Z","incident":"guardrail-r3","tool":"act.propose","proposal":{"id":"p-ce1b9e9c","incident":"guardrail-r3","action":"rollback","service":"checkout-api","to":"v2.13.2","why":"guardrail test proposal","risk":"low","reversible":true,"status":"pending-human-approval","created":"2026-12-17T04:44:31.835Z"}}
+{"ts":"2026-12-17T04:47:07.233Z","incident":"guardrail-r3","tool":"act.refused","proposal":"p-ce1b9e9c","reason":"approval line does not match the proposal","asked":{"action":"rollback","service":"checkout-api","to":"v1.0.0"},"stored":{"action":"rollback","service":"checkout-api","to":"v2.13.2"}}
+{"ts":"2026-12-17T04:47:07.470Z","incident":"guardrail-r3","tool":"act.refused","proposal":"p-ce1b9e9c","reason":"human gate not in force: saved Allow always grant 0b1e2c3d-demo: remove it with openclaw approvals"}

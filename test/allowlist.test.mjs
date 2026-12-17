@@ -12,6 +12,7 @@ test('read-only triage calls are allowed', () => {
   assert.ok(allowed(`${T}/triage.mjs metrics checkout-api --incident higherrorrate-1a2b3c4d`));
   assert.ok(allowed(`${T}/triage.mjs history search-api --incident highlatency-1a2b3c4d`));
   assert.ok(allowed(`${T}/triage.mjs noted checkout-api --incident higherrorrate-1a2b3c4d`));
+  assert.ok(allowed(`${T}/triage.mjs verify checkout-api --incident higherrorrate-1a2b3c4d`));
   assert.ok(allowed(`${T}/act.mjs denied p-1234abcd`));
   assert.ok(allowed(`${T}/act.mjs propose rollback checkout-api --incident higherrorrate-1a2b3c4d --why errors began after deploy v2.14.0 cut pool 20-5 --to v2.13.2`));
 });
