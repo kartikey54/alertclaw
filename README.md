@@ -8,7 +8,7 @@ It is read-only. It can propose an action and ask to run it, but OpenClaw puts t
 
 ![Alert in, note out, then the on-call person approves the rollback in the OpenClaw Control UI](docs/demo.gif)
 
-Demo video (2:03): https://github.com/kartikey54/alertclaw/releases/download/v1.1.0/alertclaw-demo-v2.mp4
+Demo video (2:03): https://youtu.be/ByjVjfJ9Sw4 (mp4: https://github.com/kartikey54/alertclaw/releases/download/v1.1.0/alertclaw-demo-v2.mp4)
 
 All services, metrics and log lines in this repo are made up, except the optional live Prometheus run, which reads the public Prometheus demo server.
 
