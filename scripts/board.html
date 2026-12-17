@@ -14,24 +14,24 @@ h3{margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
 .note code{background:#222733;padding:1px 5px;border-radius:4px;font-size:13px}.note ul{margin:0;padding-left:18px}
 .wait{color:var(--amb)}
 .step{font:12.5px/1.5 ui-monospace,Menlo,monospace;padding:6px 0;border-bottom:1px dashed var(--line)}
-.step .t{color:var(--mut)}.step.prop{color:var(--grn)}
+.step .t{color:var(--mut)}.step.prop{color:var(--amb)}.step.ok{color:var(--grn)}
 </style>
 <header><b>AlertClaw</b><span>Alertmanager → OpenClaw agent → incident note. Read-only. Actions need a human.</span></header>
 <main><section><h3>Alerts</h3><div id="list"></div></section>
 <section class="note" id="note"><p class="wait">Waiting for an alert…</p></section>
 <section><h3>Agent steps (replay log)</h3><div id="steps"></div></section></main>
 <script>
-let sel=null;
+let sel=null,pinned=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function md(t){return esc(t).replace(/^# (.*)$/m,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/(^- .*(\n|$))+/gm,m=>'<ul>'+m.trim().split('\n').map(l=>'<li>'+l.slice(2)+'</li>').join('')+'</ul>').replace(/\n\n/g,'<br><br>')}
 async function tick(){
   const d=await (await fetch('/api/incidents')).json();
-  if(!sel&&d[0])sel=d[0].id;
+  if((!sel||!pinned)&&d[0])sel=d[0].id;
   document.getElementById('list').innerHTML=d.map(i=>`<div class="inc ${i.id===sel?'sel':''}" data-id="${i.id}"><div class="n">${esc(i.alert?.alertname)}</div><div class="m">${esc(i.alert?.service)} · <span class="sev-${esc(i.alert?.severity)}">${esc(i.alert?.severity)}</span> · ${i.note?'triaged':'<span class=wait>triaging…</span>'}</div></div>`).join('');
-  document.querySelectorAll('.inc').forEach(e=>e.onclick=()=>{sel=e.dataset.id;tick()});
+  document.querySelectorAll('.inc').forEach(e=>e.onclick=()=>{sel=e.dataset.id;pinned=true;tick()});
   const cur=d.find(i=>i.id===sel);if(!cur)return;
   document.getElementById('note').innerHTML=cur.note?md(cur.note):`<p class="wait">${esc(cur.id)}: the agent is checking metrics, logs and deploys…</p>`;
-  document.getElementById('steps').innerHTML=cur.steps.map(s=>s.tool==='hook.received'?`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> alert received by OpenClaw hook</div>`:s.tool==='act.propose'?`<div class="step prop"><span class="t">${s.ts.slice(11,19)}</span> propose ${esc(s.proposal.action)} ${esc(s.proposal.service)} ${esc(s.proposal.to||'')}<br>→ ${esc(s.proposal.id)} pending human approval</div>`:`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> ${esc(s.cmd)} ${esc(s.service)}</div>`).join('');
+  document.getElementById('steps').innerHTML=cur.steps.map(s=>s.tool==='hook.received'?`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> alert received by OpenClaw hook</div>`:s.tool==='act.propose'?`<div class="step prop"><span class="t">${s.ts.slice(11,19)}</span> propose ${esc(s.proposal.action)} ${esc(s.proposal.service)} ${esc(s.proposal.to||'')}<br>→ ${esc(s.proposal.id)} pending human approval</div>`:s.tool==='act.run'?`<div class="step ok"><span class="t">${s.ts.slice(11,19)}</span> on-call approved ${esc(s.proposal)} in OpenClaw<br>→ ${esc(s.command)} (dry run)</div>`:`<div class="step"><span class="t">${s.ts.slice(11,19)}</span> ${esc(s.cmd)} ${esc(s.service)}</div>`).join('');
 }
 tick();setInterval(tick,1000);
 </script>

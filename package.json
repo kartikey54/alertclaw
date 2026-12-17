@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Alertmanager webhook to OpenClaw triage agent: read-only first responder with human-approved actions",
-  "scripts": { "test": "node --test test/" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
   "license": "MIT"
 }

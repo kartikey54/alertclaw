@@ -16,7 +16,8 @@
   agents: {
     defaults: {
       model: { primary: "llm/${ALERTCLAW_LLM_MODEL}" },
-      // The agent workspace holds only AGENTS.md, the skill and incidents/. Tools, fixtures and runbooks live outside it.
+      // The agent workspace holds only AGENTS.md and notes/. The skill, tools, fixtures, runbooks,
+      // replay logs and proposals all live outside it.
       workspace: "__REPO__/agent",
       timeoutSeconds: 300,
     },

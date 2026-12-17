@@ -1,22 +1,25 @@
 {
-  "note": "Synthetic environment. Every number, name and log line here is made up for the demo.",
+  "note": "Synthetic environment. Every number, name and log line here is made up for the demo. Some deploys and log lines are deliberate red herrings.",
   "services": {
     "checkout-api": {
-      "team": "payments", "tier": 1, "depends_on": ["payments-db", "inventory-api"],
+      "team": "payments", "tier": 1, "depends_on": ["payments-db", "inventory-api", "fraud-check"],
       "deploys": [
-        {"at": "2026-12-16T14:02:00Z", "version": "v2.14.0", "by": "ci", "change": "Switch payments-db client to new pool settings (max 20 -> 5)"},
+        {"at": "2026-12-16T14:02:00Z", "version": "v2.14.0", "by": "ci", "change": "Upgrade pgclient 3.9 -> 4.2, tidy connection config, add receipt locale"},
         {"at": "2026-12-15T10:11:00Z", "version": "v2.13.2", "by": "ci", "change": "Copy fix on receipt email"}
       ],
       "metrics": {
         "error_rate_5xx": {"unit": "ratio", "baseline": 0.002, "now": 0.31, "series_5m": [0.002, 0.002, 0.003, 0.09, 0.22, 0.31]},
         "p95_latency_ms": {"unit": "ms", "baseline": 180, "now": 2900, "series_5m": [175, 182, 190, 1400, 2600, 2900]},
-        "rps": {"unit": "req/s", "baseline": 420, "now": 410, "series_5m": [415, 422, 418, 412, 409, 410]}
+        "rps": {"unit": "req/s", "baseline": 420, "now": 410, "series_5m": [415, 422, 418, 412, 409, 410]},
+        "db_pool_in_use": {"unit": "count", "baseline": 14, "now": 5, "series_5m": [13, 15, 14, 5, 5, 5]}
       },
       "logs": [
-        "14:03:11 ERROR pool: timeout acquiring connection to payments-db (pool size 5, waiting 61)",
+        "14:01:40 WARN fraud-check: slow response 900ms (retrying)",
+        "14:03:11 ERROR pool: timeout acquiring connection to payments-db (in use 5/5, waiting 61)",
         "14:03:12 ERROR POST /v1/checkout 503 after 3000ms",
+        "14:03:14 WARN inventory-api: stock lookup took 410ms",
         "14:03:15 WARN retry budget exhausted for payments-db",
-        "14:04:02 ERROR pool: timeout acquiring connection to payments-db (pool size 5, waiting 88)"
+        "14:04:02 ERROR pool: timeout acquiring connection to payments-db (in use 5/5, waiting 88)"
       ],
       "runbook": "runbooks/checkout-api.md"
     },
@@ -25,24 +28,69 @@
       "deploys": [],
       "metrics": {
         "cpu": {"unit": "ratio", "baseline": 0.35, "now": 0.22, "series_5m": [0.34, 0.36, 0.33, 0.24, 0.22, 0.22]},
-        "active_connections": {"unit": "count", "baseline": 120, "now": 41, "series_5m": [118, 121, 119, 52, 44, 41]}
+        "active_connections": {"unit": "count", "baseline": 120, "now": 41, "series_5m": [118, 121, 119, 52, 44, 41]},
+        "max_connections": {"unit": "count", "baseline": 400, "now": 400, "series_5m": [400, 400, 400, 400, 400, 400]}
       },
-      "logs": ["14:03:00 INFO checkpoint complete", "14:04:00 INFO autovacuum ran on orders"],
+      "logs": ["13:52:10 WARN slow query 1180ms on orders (autovacuum running)", "14:03:00 INFO checkpoint complete", "14:04:00 INFO autovacuum ran on orders"],
       "runbook": "runbooks/payments-db.md"
     },
     "inventory-api": {
       "team": "catalog", "tier": 2, "depends_on": [],
-      "deploys": [],
-      "metrics": {"error_rate_5xx": {"unit": "ratio", "baseline": 0.001, "now": 0.001, "series_5m": [0.001, 0.001, 0.001, 0.001, 0.001, 0.001]}},
-      "logs": ["14:03:30 INFO healthy"],
+      "deploys": [{"at": "2026-12-16T13:55:00Z", "version": "v7.3.1", "by": "ci", "change": "Add cache headers to stock lookup"}],
+      "metrics": {
+        "error_rate_5xx": {"unit": "ratio", "baseline": 0.001, "now": 0.001, "series_5m": [0.001, 0.001, 0.001, 0.001, 0.001, 0.001]},
+        "p95_latency_ms": {"unit": "ms", "baseline": 380, "now": 405, "series_5m": [370, 390, 400, 410, 402, 405]}
+      },
+      "logs": ["13:56:10 INFO cache warm-up done", "14:03:30 INFO healthy"],
       "runbook": "runbooks/inventory-api.md"
     },
-    "web-frontend": {"team": "web", "tier": 1, "depends_on": ["checkout-api", "search-api"], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/web-frontend.md"},
+    "fraud-check": {
+      "team": "risk", "tier": 2, "depends_on": [],
+      "deploys": [],
+      "metrics": {
+        "p95_latency_ms": {"unit": "ms", "baseline": 250, "now": 260, "series_5m": [240, 900, 260, 255, 262, 260]},
+        "error_rate_5xx": {"unit": "ratio", "baseline": 0.0, "now": 0.0, "series_5m": [0, 0, 0, 0, 0, 0]}
+      },
+      "logs": ["14:01:39 WARN GC pause 640ms", "14:01:45 INFO latency back to normal"],
+      "runbook": "runbooks/fraud-check.md"
+    },
+    "web-frontend": {"team": "web", "tier": 1, "depends_on": ["checkout-api", "search-api"], "deploys": [{"at": "2026-12-16T13:40:00Z", "version": "flag:new-cart-banner", "by": "growth", "change": "Feature flag new-cart-banner 10% -> 50%"}], "metrics": {}, "logs": [], "runbook": "runbooks/web-frontend.md"},
     "mobile-bff": {"team": "mobile", "tier": 1, "depends_on": ["checkout-api"], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/mobile-bff.md"},
-    "search-api": {"team": "catalog", "tier": 2, "depends_on": [], "deploys": [], "metrics": {}, "logs": [], "runbook": "runbooks/search-api.md"},
+    "search-api": {
+      "team": "catalog", "tier": 2, "depends_on": ["search-index"],
+      "deploys": [{"at": "2026-12-16T11:30:00Z", "version": "v5.2.0", "by": "ci", "change": "New ranking weights for seasonal items"}],
+      "metrics": {
+        "p95_latency_ms": {"unit": "ms", "baseline": 120, "now": 1850, "series_5m": [118, 122, 640, 1300, 1700, 1850]},
+        "error_rate_5xx": {"unit": "ratio", "baseline": 0.001, "now": 0.004, "series_5m": [0.001, 0.001, 0.002, 0.003, 0.004, 0.004]},
+        "rps": {"unit": "req/s", "baseline": 900, "now": 880, "series_5m": [905, 895, 890, 885, 880, 880]}
+      },
+      "logs": [
+        "13:58:02 INFO ranking weights v5.2.0 loaded 2h28m ago, ok",
+        "14:01:20 WARN search-index: query took 1420ms (shard catalog-3)",
+        "14:03:41 WARN search-index: query took 1910ms (shard catalog-1)",
+        "14:04:05 WARN timeout budget 75% used"
+      ],
+      "runbook": "runbooks/search-api.md"
+    },
+    "search-index": {
+      "team": "catalog", "tier": 2, "depends_on": [],
+      "deploys": [],
+      "metrics": {
+        "cpu": {"unit": "ratio", "baseline": 0.38, "now": 0.97, "series_5m": [0.37, 0.40, 0.91, 0.96, 0.97, 0.97]},
+        "search_queue_depth": {"unit": "count", "baseline": 3, "now": 410, "series_5m": [2, 4, 120, 260, 380, 410]},
+        "indexing_docs_per_s": {"unit": "docs/s", "baseline": 40, "now": 21000, "series_5m": [35, 42, 19800, 20500, 21000, 21000]}
+      },
+      "logs": [
+        "14:00:00 INFO job catalog-reindex started (schedule: weekly, full rebuild, 48M docs)",
+        "14:02:30 WARN search thread pool saturated, queue 260",
+        "14:04:00 INFO catalog-reindex 9% done"
+      ],
+      "jobs": ["catalog-reindex"],
+      "runbook": "runbooks/search-index.md"
+    },
     "ingest-worker": {
       "team": "data", "tier": 3, "depends_on": [],
-      "deploys": [{"at": "2026-12-14T09:00:00Z", "version": "v0.9.1", "by": "ci", "change": "Turn on debug logging for parser"}],
+      "deploys": [{"at": "2026-12-14T09:00:00Z", "version": "v0.9.1", "by": "ci", "change": "Parser: handle new vendor CSV format, verbose parse traces"}],
       "metrics": {
         "disk_used": {"unit": "ratio", "baseline": 0.41, "now": 0.93, "series_5m": [0.88, 0.89, 0.9, 0.91, 0.92, 0.93]}
       },
@@ -59,6 +107,7 @@
     "rollback": {"risk": "low", "reversible": true, "describe": "Roll a service back to its previous version"},
     "scale": {"risk": "low", "reversible": true, "describe": "Change replica count"},
     "disable-debug-logging": {"risk": "low", "reversible": true, "describe": "Set log level back to info"},
+    "pause-job": {"risk": "low", "reversible": true, "describe": "Pause a scheduled batch job on a service; resume later"},
     "restart": {"risk": "medium", "reversible": true, "describe": "Rolling restart"}
   }
 }

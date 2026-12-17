@@ -3,16 +3,16 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { INCIDENTS, ROOT } from '../tools/lib.mjs';
+import { INCIDENTS, NOTES, ROOT } from '../tools/lib.mjs';
 
 const list = () => {
   if (!fs.existsSync(INCIDENTS)) return [];
   return fs.readdirSync(INCIDENTS).filter((f) => f.endsWith('.alert.json')).map((f) => {
     const id = f.replace('.alert.json', '');
-    const read = (ext) => { const p = path.join(INCIDENTS, id + ext); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
+    const read = (ext, dir = INCIDENTS) => { const p = path.join(dir, id + ext); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
     const alert = JSON.parse(read('.alert.json'));
     const steps = (read('.log.jsonl') || '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    return { id, received: fs.statSync(path.join(INCIDENTS, f)).mtimeMs, alert: alert.alerts?.[0]?.labels, note: read('.md'), steps };
+    return { id, received: fs.statSync(path.join(INCIDENTS, f)).mtimeMs, alert: alert.alerts?.[0]?.labels, note: read('.md', NOTES), steps };
   }).sort((a, b) => b.received - a.received);
 };
 

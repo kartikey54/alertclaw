@@ -1,11 +1,17 @@
-// Shared helpers for the triage tools. Read-only except for the incident log.
+// Shared helpers for the triage tools. Read-only except for the incident log and proposals.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORLD = process.env.ALERTCLAW_WORLD || path.join(ROOT, 'fixtures', 'world.json');
-export const INCIDENTS = process.env.ALERTCLAW_INCIDENTS || path.join(ROOT, 'agent', 'incidents');
+// State (alert payloads, replay logs, proposals) lives OUTSIDE the agent workspace, so the
+// agent's file tools cannot rewrite its own audit trail or forge a proposal.
+export const STATE = process.env.ALERTCLAW_STATE || path.join(ROOT, 'state');
+export const INCIDENTS = path.join(STATE, 'incidents');
+export const PROPOSALS = path.join(STATE, 'proposals');
+// Notes are the one thing the agent writes itself, inside its workspace.
+export const NOTES = process.env.ALERTCLAW_NOTES || path.join(ROOT, 'agent', 'notes');
 
 export function loadWorld() {
   return JSON.parse(fs.readFileSync(WORLD, 'utf8'));

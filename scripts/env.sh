@@ -2,7 +2,8 @@
 # On macOS the API key can live in the keychain as "alertclaw-llm-api-key". Nothing is printed.
 export OPENCLAW_PROFILE=alertclaw
 _AC_REPO="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
-export ALERTCLAW_INCIDENTS="${ALERTCLAW_INCIDENTS:-$_AC_REPO/agent/incidents}"
+export ALERTCLAW_STATE="${ALERTCLAW_STATE:-$_AC_REPO/state}"     # logs, payloads, proposals (outside the agent workspace)
+export ALERTCLAW_NOTES="${ALERTCLAW_NOTES:-$_AC_REPO/agent/notes}" # incident notes the agent writes
 if [ -z "${ALERTCLAW_LLM_API_KEY:-}" ] && command -v security >/dev/null; then
   export ALERTCLAW_LLM_API_KEY="$(security find-generic-password -s alertclaw-llm-api-key -w 2>/dev/null)"
 fi

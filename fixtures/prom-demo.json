@@ -1,0 +1,35 @@
+{
+  "note": "Service catalogue for the public Prometheus demo (prometheus.demo.prometheus.io). Metrics are read live with PromQL when ALERTCLAW_PROM_URL is set. Logs and deploys are not wired to a backend here, so they come back empty.",
+  "services": {
+    "prometheus": {
+      "team": "observability", "tier": 2, "depends_on": ["node"],
+      "deploys": [], "logs": [], "runbook": "runbooks/prometheus.md",
+      "prom": {
+        "http_rps": {"unit": "req/s", "query": "sum(rate(prometheus_http_requests_total{job=\"prometheus\"}[5m]))"},
+        "http_5xx_ratio": {"unit": "ratio", "query": "sum(rate(prometheus_http_requests_total{job=\"prometheus\",code=~\"5..\"}[5m])) / sum(rate(prometheus_http_requests_total{job=\"prometheus\"}[5m]))"},
+        "p95_latency_s": {"unit": "s", "query": "histogram_quantile(0.95, sum by (le) (rate(prometheus_http_request_duration_seconds_bucket{job=\"prometheus\"}[5m])))"}
+      }
+    },
+    "node": {
+      "team": "observability", "tier": 2, "depends_on": [],
+      "deploys": [], "logs": [], "runbook": "runbooks/prometheus.md",
+      "prom": {
+        "cpu_busy": {"unit": "ratio", "query": "1 - avg(rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[5m]))"},
+        "mem_used": {"unit": "ratio", "query": "1 - sum(node_memory_MemAvailable_bytes{job=\"node\"}) / sum(node_memory_MemTotal_bytes{job=\"node\"})"},
+        "root_disk_used": {"unit": "ratio", "query": "1 - sum(node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\"}) / sum(node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\"})"}
+      }
+    },
+    "caddy": {
+      "team": "edge", "tier": 1, "depends_on": ["prometheus"],
+      "deploys": [], "logs": [], "runbook": "runbooks/prometheus.md",
+      "prom": {
+        "http_rps": {"unit": "req/s", "query": "sum(rate(caddy_http_requests_total[5m]))"},
+        "http_errors_per_s": {"unit": "req/s", "query": "sum(rate(caddy_http_request_errors_total[5m])) or vector(0)"}
+      }
+    }
+  },
+  "safe_actions": {
+    "restart": {"risk": "medium", "reversible": true, "describe": "Rolling restart"},
+    "scale": {"risk": "low", "reversible": true, "describe": "Change replica count"}
+  }
+}

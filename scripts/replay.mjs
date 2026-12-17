@@ -4,7 +4,7 @@
 //   node scripts/replay.mjs <incident-id> --resend   send the saved alert again (needs scripts/env.sh)
 import fs from 'node:fs';
 import path from 'node:path';
-import { INCIDENTS, checkId } from '../tools/lib.mjs';
+import { INCIDENTS, NOTES, checkId } from '../tools/lib.mjs';
 
 const [id, flag] = process.argv.slice(2);
 checkId(id);
@@ -21,8 +21,8 @@ if (flag === '--resend') {
 } else {
   const steps = fs.readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   for (const s of steps) {
-    const what = s.tool === 'hook.received' ? 'alert received' : s.tool === 'triage' ? `${s.cmd} ${s.service}` : s.tool === 'act.propose' ? `propose ${s.proposal.action} ${s.proposal.service} -> ${s.proposal.id} (${s.proposal.status})` : `${s.tool} ${s.command || ''}`;
+    const what = s.tool === 'hook.received' ? 'alert received' : s.tool === 'triage' ? `${s.cmd} ${s.service}` : s.tool === 'act.propose' ? `propose ${s.proposal.action} ${s.proposal.service} -> ${s.proposal.id} (${s.proposal.status})` : s.tool === 'act.run' ? `approved ${s.proposal} -> ${s.command} (dry run)` : `${s.tool} ${s.command || ''}`;
     console.log(`${s.ts.slice(11, 19)}  ${s.tool.padEnd(11)} ${what}`);
   }
-  console.log(`\n${steps.length} steps. Note: ${path.join(INCIDENTS, `${id}.md`)}`);
+  console.log(`\n${steps.length} steps. Note: ${path.join(NOTES, `${id}.md`)}`);
 }
