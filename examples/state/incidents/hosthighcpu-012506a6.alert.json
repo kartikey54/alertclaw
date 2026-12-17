@@ -1,0 +1,35 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HostHighCpu\"}",
+  "status": "firing",
+  "receiver": "openclaw",
+  "groupLabels": {
+    "alertname": "HostHighCpu"
+  },
+  "commonLabels": {
+    "alertname": "HostHighCpu",
+    "service": "node",
+    "severity": "ticket"
+  },
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HostHighCpu",
+        "service": "node",
+        "severity": "ticket",
+        "env": "prod"
+      },
+      "annotations": {
+        "summary": "CPU busy on the demo node looked high",
+        "description": "Synthetic alert used to try the live Prometheus backend. The metrics behind it are real."
+      },
+      "startsAt": "2026-12-17T03:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph",
+      "fingerprint": "3f0a9c1e5b7d2468"
+    }
+  ]
+}

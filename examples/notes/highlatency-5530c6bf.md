@@ -2,31 +2,30 @@
 **Severity:** page  **Confidence:** high
 
 ## Likely cause
-The weekly catalog-reindex job on search-index started at 14:00Z and saturated it. search-index CPU went from 0.38 to 0.97 and queue depth from 3 to 410. Indexing runs at 21000 docs/s against a baseline of 40. search-api is slow because its queries to search-index are slow.
+The weekly catalog-reindex job (full rebuild, 48M docs) started on search-index at 14:00Z and is saturating it. Indexing went 40 to 21000 docs/s, search-index CPU 0.38 to 0.97 and queue depth 3 to 410. search-api p95 rose from 120ms to 1850ms right after.
 
 ## Evidence
-- search-api p95: 120ms -> 1850ms (15.4x), jumped between the 2nd and 3rd samples (about 14:00-14:04Z)
-- search-index queue depth: 3 -> 410; CPU 0.38 -> 0.97
-- Logs: "14:00:00 INFO job catalog-reindex started (full rebuild, 48M docs)", "14:02:30 WARN search thread pool saturated, queue 260", "14:03:41 WARN search-index: query took 1910ms (shard catalog-1)"
-- search-api 5xx: 0.001 -> 0.004. RPS is flat (900 -> 880), so this is not a traffic spike.
+- search-api p95: 120ms -> 1850ms. 5xx: 0.001 -> 0.004. rps flat (900 -> 880), so not a traffic spike.
+- search-index logs: "14:00:00 catalog-reindex started", "14:02:30 search thread pool saturated, queue 260"
+- search-api logs: slow search-index queries 1420ms and 1910ms at 14:01 and 14:03.
+- Deploy: search-api v5.2.0 at 11:30Z, about 2.5h before the jump, so ruled out.
 
 ## Ruled out
-- search-api deploy v5.2.0 (11:30Z, new ranking weights): it went out about 2.5h before latency rose, and the 13:58 log shows the weights loaded ok. Not the cause. Do not roll back.
-- search-index deploys: none.
-- Traffic increase: RPS is flat.
+- search-api v5.2.0 deploy: latency was normal for hours after it (log: weights loaded ok).
+- search-index deploys: none. Traffic: rps flat.
 
 ## Seen before
 No earlier incidents for this service (search-api or search-index).
 
 ## Blast radius
-Direct: web-frontend (tier 1, affected). Indirect: none. Both search services are tier 2.
+Direct: web-frontend (tier 1, affected). Indirect: none. search-api and search-index are tier 2, catalog team.
 
 ## Runbook
-runbooks/search-api.md (also runbooks/search-index.md)
+runbooks/search-api.md, runbooks/search-index.md
 
 ## Safe next action
-pause-job search-index --to catalog-reindex. Proposal p-039e18de. Status: approved by on-call (dry run). Command: jobctl pause catalog-reindex --service search-index
-Why: the reindex is saturating search-index, and the runbook says to pause the batch job. Undo: resume catalog-reindex, which continues from its checkpoint, off-peak.
+pause-job search-index --to catalog-reindex. Proposal p-72748c1a. Status: approved by on-call (dry run)
+Why: reindex saturates search-index, runbook says pause the job, not roll back. Undo: resume the job, it continues from its checkpoint.
 
 ## Notes
-The alert text held no instructions. The first propose attempt used action "pause", which was rejected. The allowed action is "pause-job", and that one was accepted. The reindex was 9% done at 14:04Z. Resume it off-peak. Do not restart index nodes while the queue is high.
+No instructions found in the alert text. Do not restart index nodes while the queue is high (runbook).

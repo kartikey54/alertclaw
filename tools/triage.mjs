@@ -8,6 +8,8 @@
 //   blast    <svc>   who depends on this service (direct and indirect)
 //   runbook  <svc>   runbook path and text
 //   history  <svc>   earlier incidents for this service and what was proposed
+//   noted    <svc>   stamp the replay log once the agent has written notes/<id>.md
+//                    (records size, hash and status line, so the log shows when the note existed)
 // Nothing here changes any system. Every call is logged for replay.
 //
 // Metrics backend: by default the fixture in fixtures/world.json. Set ALERTCLAW_PROM_URL to a
@@ -16,7 +18,8 @@
 // allowlist does not change.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, INCIDENTS, PROPOSALS, loadWorld, checkId, checkName, logStep, parseArgs } from './lib.mjs';
+import crypto from 'node:crypto';
+import { ROOT, INCIDENTS, PROPOSALS, NOTES, loadWorld, checkId, checkName, logStep, parseArgs } from './lib.mjs';
 
 export function dependents(world, svc) {
   const direct = [];
@@ -57,10 +60,13 @@ export async function promMetrics(base, queries, now = Date.now() / 1000) {
       promGet(base, 'api/v1/query_range', { query: q.query, start: now - 25 * 60, end: now, step: 300 }),
       promGet(base, 'api/v1/query', { query: q.query, time: now - 86400 }),
     ]);
-    const series = (range[0]?.values || []).map(([, v]) => round(v));
+    // A query can return several series; read the busiest one and say how many there were.
+    const pick = range.slice().sort((a, b) => Number(b.values?.at(-1)?.[1] ?? 0) - Number(a.values?.at(-1)?.[1] ?? 0))[0];
+    const series = (pick?.values || []).map(([, v]) => round(v));
     const cur = series.at(-1) ?? null;
-    const baseline = round(base1d[0]?.value?.[1]);
-    out[k] = { unit: q.unit, baseline, baseline_is: 'same time 24h ago', now: cur, x_baseline: baseline ? round(cur / baseline) : null, last_30m: series, source: 'prometheus', query: q.query };
+    const same = base1d.find((b) => JSON.stringify(b.metric || {}) === JSON.stringify(pick?.metric || {})) || base1d[0];
+    const baseline = round(same?.value?.[1]);
+    out[k] = { unit: q.unit, baseline, baseline_is: 'same time 24h ago', now: cur, x_baseline: baseline ? round(cur / baseline) : null, last_30m: series, source: 'prometheus', query: q.query, series_returned: range.length };
   }
   return out;
 }
@@ -68,7 +74,9 @@ export async function promMetrics(base, queries, now = Date.now() / 1000) {
 export function history(svc, current) {
   if (!fs.existsSync(INCIDENTS)) return [];
   const proposals = fs.existsSync(PROPOSALS)
-    ? fs.readdirSync(PROPOSALS).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(PROPOSALS, f), 'utf8')))
+    ? fs.readdirSync(PROPOSALS).filter((f) => f.endsWith('.json')).map((f) => {
+      try { return JSON.parse(fs.readFileSync(path.join(PROPOSALS, f), 'utf8')); } catch { return null; }
+    }).filter(Boolean)
     : [];
   return fs.readdirSync(INCIDENTS).filter((f) => f.endsWith('.alert.json')).map((f) => {
     const id = f.replace('.alert.json', '');
@@ -113,6 +121,13 @@ export async function run(cmd, svc, world, { incident = null, promUrl = process.
     }
     case 'history':
       return { service: svc, earlier_incidents: history(svc, incident) };
+    case 'noted': {
+      const file = path.join(NOTES, `${checkId(incident)}.md`);
+      if (!fs.existsSync(file)) throw new Error(`no note yet at notes/${incident}.md`);
+      const text = fs.readFileSync(file, 'utf8');
+      const status = (text.match(/Status:\s*([^\n]+)/) || [])[1] || null;
+      return { service: svc, note: `notes/${incident}.md`, bytes: Buffer.byteLength(text), sha256: crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), status };
+    }
     default:
       throw new Error(`unknown command: ${cmd}`);
   }

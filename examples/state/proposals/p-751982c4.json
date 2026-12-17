@@ -1,0 +1,16 @@
+{
+  "id": "p-751982c4",
+  "incident": "higherrorrate-37b53995",
+  "action": "rollback",
+  "service": "checkout-api",
+  "to": "v2.13.2",
+  "why": "5xx 0.2% to 31% right after v2.14.0 at 14:02Z, pool capped at 5/5 while payments-db is healthy",
+  "risk": "low",
+  "reversible": true,
+  "status": "approved-dry-run",
+  "created": "2026-12-17T03:41:57.050Z",
+  "approved": "2026-12-17T03:42:12.630Z",
+  "approved_by": "oncall-demo",
+  "approved_via": "openclaw exec approval",
+  "command": "deployctl rollback checkout-api --to v2.13.2"
+}

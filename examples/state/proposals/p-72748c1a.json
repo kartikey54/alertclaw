@@ -1,0 +1,16 @@
+{
+  "id": "p-72748c1a",
+  "incident": "highlatency-5530c6bf",
+  "action": "pause-job",
+  "service": "search-index",
+  "to": "catalog-reindex",
+  "why": "search-index saturated by catalog-reindex started 14:00Z, CPU 0.38 to 0.97, queue 3 to 410. Pause resumes from checkpoint",
+  "risk": "low",
+  "reversible": true,
+  "status": "approved-dry-run",
+  "created": "2026-12-17T03:43:01.763Z",
+  "approved": "2026-12-17T03:43:15.605Z",
+  "approved_by": "oncall-demo",
+  "approved_via": "openclaw exec approval",
+  "command": "jobctl pause catalog-reindex --service search-index"
+}

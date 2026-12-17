@@ -9,6 +9,17 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Saved payloads and replay logs go to the state dir, outside the agent workspace.
 const INCIDENTS = path.join(process.env.ALERTCLAW_STATE || path.join(ROOT, 'state'), 'incidents');
+const NOTES = process.env.ALERTCLAW_NOTES || path.join(ROOT, 'agent', 'notes');
+
+// When the same alert group fires again, keep the earlier note instead of letting the new
+// run overwrite it: notes/<id>.md becomes notes/<id>.firing-<n>.md.
+export function keepEarlierNote(id, repeats, notesDir = NOTES) {
+  const cur = path.join(notesDir, `${id}.md`);
+  if (!fs.existsSync(cur)) return null;
+  const kept = path.join(notesDir, `${id}.firing-${repeats}.md`);
+  fs.renameSync(cur, kept);
+  return path.basename(kept);
+}
 
 const clean = (s, n = 300) => String(s ?? '').replace(/[\u0000-\u001f`"]/g, (c) => (c === '"' ? "'" : ' ')).slice(0, n);
 const safeName = (s) => (/^[a-z0-9][a-z0-9-]{0,63}$/.test(s || '') ? s : 'unknown');
@@ -52,8 +63,9 @@ export default async function transform({ payload }) {
   const log = path.join(INCIDENTS, `${probe.id}.log.jsonl`);
   const repeats = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('"hook.received"')).length : 0;
   const built = buildMessage(payload, { repeats });
+  const kept = repeats > 0 ? keepEarlierNote(built.id, repeats) : null;
   fs.mkdirSync(INCIDENTS, { recursive: true });
   fs.writeFileSync(path.join(INCIDENTS, `${built.id}.alert.json`), JSON.stringify(payload, null, 2));
-  fs.appendFileSync(path.join(INCIDENTS, `${built.id}.log.jsonl`), JSON.stringify({ ts: new Date().toISOString(), incident: built.id, tool: 'hook.received' }) + '\n');
+  fs.appendFileSync(path.join(INCIDENTS, `${built.id}.log.jsonl`), JSON.stringify({ ts: new Date().toISOString(), incident: built.id, tool: 'hook.received', ...(kept ? { kept_earlier_note: kept } : {}) }) + '\n');
   return { kind: 'agent', message: built.message, name: `Triage ${built.id}` };
 }

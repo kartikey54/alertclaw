@@ -1,0 +1,12 @@
+{
+  "id": "p-7c38084b",
+  "incident": "nodediskfillingup-44ff7a66",
+  "action": "disable-debug-logging",
+  "service": "ingest-worker",
+  "to": null,
+  "why": "DEBUG parse traces from v0.9.1 plus logrotate skipping parser.log, disk 41% to 93%",
+  "risk": "low",
+  "reversible": true,
+  "status": "pending-human-approval",
+  "created": "2026-12-17T02:44:46.467Z"
+}

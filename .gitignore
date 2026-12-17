@@ -1,3 +1,4 @@
 node_modules/
-state/
-agent/notes/
+/state/
+/agent/notes/
+.openclaw/

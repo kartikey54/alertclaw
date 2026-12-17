@@ -6,6 +6,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { INCIDENTS, NOTES, checkId } from '../tools/lib.mjs';
 
+export function describe(s) {
+  switch (s.tool) {
+    case 'hook.received': return 'alert received' + (s.kept_earlier_note ? ` (kept earlier note as ${s.kept_earlier_note})` : '');
+    case 'triage': return s.cmd === 'noted' ? `note written (${s.result?.bytes} bytes, status: ${s.result?.status || 'n/a'})` : `${s.cmd} ${s.service}`;
+    case 'act.propose': return `propose ${s.proposal.action} ${s.proposal.service}${s.proposal.to ? ` --to ${s.proposal.to}` : ''} -> ${s.proposal.id} (${s.proposal.status})`;
+    case 'act.run': return `APPROVED ${s.proposal} by ${s.approved_by || 'on-call'} via ${s.approved_via || 'openclaw'}: ${s.command} (dry run)`;
+    case 'act.denied': return `DENIED or not answered: ${s.proposal} ${s.action} ${s.service}, nothing ran`;
+    case 'act.refused': return `refused ${s.proposal}: ${s.reason}`;
+    default: return `${s.tool} ${s.command || ''}`;
+  }
+}
+
+if (import.meta.url !== `file://${process.argv[1]}`) { /* imported */ } else main();
+
+async function main() {
 const [id, flag] = process.argv.slice(2);
 checkId(id);
 const logFile = path.join(INCIDENTS, `${id}.log.jsonl`);
@@ -20,9 +35,10 @@ if (flag === '--resend') {
   console.log(res.status, await res.text());
 } else {
   const steps = fs.readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const t0 = Date.parse(steps.find((s) => s.tool === 'hook.received')?.ts || steps[0].ts);
   for (const s of steps) {
-    const what = s.tool === 'hook.received' ? 'alert received' : s.tool === 'triage' ? `${s.cmd} ${s.service}` : s.tool === 'act.propose' ? `propose ${s.proposal.action} ${s.proposal.service} -> ${s.proposal.id} (${s.proposal.status})` : s.tool === 'act.run' ? `approved ${s.proposal} -> ${s.command} (dry run)` : `${s.tool} ${s.command || ''}`;
-    console.log(`${s.ts.slice(11, 19)}  ${s.tool.padEnd(11)} ${what}`);
+    console.log(`${s.ts.slice(11, 19)}  +${((Date.parse(s.ts) - t0) / 1000).toFixed(1).padStart(5)}s  ${s.tool.padEnd(13)} ${describe(s)}`);
   }
   console.log(`\n${steps.length} steps. Note: ${path.join(NOTES, `${id}.md`)}`);
+}
 }

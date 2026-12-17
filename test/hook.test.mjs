@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.ALERTCLAW_STATE = fs.mkdtempSync(path.join(os.tmpdir(), 'alertclaw-hook-'));
-const { buildMessage, incidentId, default: transform } = await import('../hooks/alertmanager.mjs');
+process.env.ALERTCLAW_NOTES = fs.mkdtempSync(path.join(os.tmpdir(), 'alertclaw-notes-'));
+const { buildMessage, incidentId, keepEarlierNote, default: transform } = await import('../hooks/alertmanager.mjs');
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../alerts/${n}.json`, import.meta.url)));
 
 test('firing alert becomes one agent turn with a stable incident id', async () => {
@@ -45,4 +46,16 @@ test('every sample alert maps to a known service', () => {
   for (const f of fs.readdirSync(new URL('../alerts/', import.meta.url)).filter((x) => x.endsWith('.json'))) {
     for (const a of load(f.replace('.json', '')).alerts) assert.ok(world.services[a.labels.service], `${f}: ${a.labels.service}`);
   }
+});
+
+test('a repeat firing keeps the earlier note instead of overwriting it', async () => {
+  const p = load('disk-fill');
+  const id = incidentId(p);
+  await transform({ payload: p });
+  fs.writeFileSync(path.join(process.env.ALERTCLAW_NOTES, `${id}.md`), 'first note');
+  await transform({ payload: p });
+  const kept = path.join(process.env.ALERTCLAW_NOTES, `${id}.firing-1.md`);
+  assert.equal(fs.readFileSync(kept, 'utf8'), 'first note');
+  assert.ok(!fs.existsSync(path.join(process.env.ALERTCLAW_NOTES, `${id}.md`)));
+  assert.equal(keepEarlierNote('nope-00000000', 1), null);
 });
